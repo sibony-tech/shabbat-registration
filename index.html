@@ -172,12 +172,12 @@
       <form onsubmit="submitNewGuest(event)" class="space-y-3.5">
         <div>
           <label class="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">שם מלא של האורח *</label>
-          <input type="text" id="guestNameInput" required placeholder="לדוגמה: ישראל ישראלי"
+          <input type="text" id="guestNameInput" required
             class="w-full bg-slate-50 dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-amber-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">מארח / הערה (אופציונלי)</label>
-          <input type="text" id="guestNoteInput" placeholder="לדוגמה: אורח של דניאל אלון / רק סעודת ליל שבת"
+          <input type="text" id="guestNoteInput"
             class="w-full bg-slate-50 dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-amber-500" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
@@ -196,7 +196,7 @@
         <button onclick="closePinModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-midnight-700 flex items-center justify-center">✕</button>
       </div>
       <form onsubmit="submitAdminPin(event)" class="space-y-4">
-        <input type="password" id="adminPinInput" inputmode="numeric" placeholder="••••"
+        <input type="password" id="adminPinInput" inputmode="numeric"
           class="w-full bg-slate-50 dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-4 py-3 text-center text-xl tracking-[0.4em] font-black outline-none" />
         <p id="pinErrorMsg" class="hidden text-xs font-bold text-rose-400 text-center">קוד שגוי, נסה שנית.</p>
         <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm">כניסה למערכת הניהול</button>
@@ -301,7 +301,7 @@
           <input type="time" id="autoCloseTimeInput" onchange="saveAutoCloseSchedule()" class="bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-xs font-mono font-bold" />
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
-          <input type="text" id="newEmailLabelInput" placeholder="כינוי (למשל: מטבח)" class="sm:w-40 bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-xs font-bold" />
+          <input type="text" id="newEmailLabelInput" placeholder="כינוי" class="sm:w-40 bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-xs font-bold" />
           <input type="email" id="newEmailRecipientInput" placeholder="כתובת מייל" dir="ltr" class="flex-1 bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-sm" />
           <button onclick="addEmailRecipient()" class="bg-indigo-600 text-white text-xs font-bold px-4 py-2 rounded-xl">+ הוסף</button>
         </div>
@@ -319,15 +319,15 @@
           <h3 class="font-black text-violet-200 text-sm">סינון שמות מסיכום המייל (מנהל-על)</h3>
           <span id="excludedCountBadge" class="bg-violet-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">0 מוחרגים</span>
         </div>
-        <input type="text" id="masterExcludeSearchInput" oninput="renderMasterExcludeList()" placeholder="חפש שם להחרגה..." class="w-full bg-midnight-950 border border-violet-500/40 rounded-xl px-3 py-2 text-sm text-white" />
+        <input type="text" id="masterExcludeSearchInput" oninput="renderMasterExcludeList()" placeholder="חפש שם..." class="w-full bg-midnight-950 border border-violet-500/40 rounded-xl px-3 py-2 text-sm text-white" />
         <div id="masterExcludeListBox" class="max-h-44 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-violet-500/30">
           <div class="flex gap-1.5">
-            <input type="text" id="masterNewPinInput" placeholder="PIN מנהל-על חדש" class="flex-1 bg-midnight-950 border border-violet-500/40 rounded-xl px-3 py-2 text-xs text-white font-mono" />
+            <input type="text" id="masterNewPinInput" placeholder="קוד למנהל על" class="flex-1 bg-midnight-950 border border-violet-500/40 rounded-xl px-3 py-2 text-xs text-white" />
             <button onclick="saveMasterPin()" class="bg-violet-600 text-white text-xs font-bold px-3 py-2 rounded-xl">עדכן</button>
           </div>
           <div class="flex gap-1.5">
-            <input type="text" id="masterInitGabbaiPinInput" placeholder="PIN גבאי רגיל" class="flex-1 bg-midnight-950 border border-violet-500/40 rounded-xl px-3 py-2 text-xs text-white font-mono" />
+            <input type="text" id="masterInitGabbaiPinInput" placeholder="קוד גבאי רגיל" class="flex-1 bg-midnight-950 border border-violet-500/40 rounded-xl px-3 py-2 text-xs text-white" />
             <button onclick="masterSetGabbaiPin()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-2 rounded-xl">הגדר</button>
           </div>
         </div>
@@ -378,7 +378,7 @@
         <div class="pt-2 border-t border-slate-200 dark:border-midnight-700">
           <label class="block text-xs font-bold mb-1">כתובת שרת המיילים (Google Apps Script Web App URL):</label>
           <div class="flex gap-2">
-            <input type="url" id="appsScriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" dir="ltr" class="flex-1 bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-xs font-mono" />
+            <input type="url" id="appsScriptUrlInput" dir="ltr" class="flex-1 bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-xs font-mono" />
             <button onclick="saveWebhookUrl()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-2 rounded-xl">שמור</button>
           </div>
         </div>
@@ -409,7 +409,7 @@
         סמן באקסל את 2 העמודות (<strong>שם מלא</strong> ו-<strong>שיעור</strong>), העתק (<code>Ctrl+C</code>) והדבק כאן למטה.
         <br>כל מי שכתוב לו <strong>שיעור ה' ומעלה</strong> (ה', ו', ז', קיבוץ וכו') יומר אוטומטית ל-<strong>שיעור ה'+</strong>.
       </p>
-      <textarea id="excelPasteTextarea" rows="8" placeholder="דניאל אלון	שיעור א'&#10;משה כהן	שיעור ו'&#10;יוסף לוי	ה"
+      <textarea id="excelPasteTextarea" rows="8"
         class="w-full bg-slate-50 dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-2xl p-3.5 text-sm font-medium outline-none focus:border-emerald-500"></textarea>
       
       <label class="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="theme-color" content="#0B0F19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="רישום שבתות ישיבה" />
+  <title>רישום שבתות ישיבה</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Heebo', 'sans-serif'] },
+          colors: {
+            midnight: { 950: '#0B0F19', 900: '#111827', 850: '#161F32', 800: '#1E293B', 700: '#334155' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Heebo', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-midnight-950 text-slate-900 dark:text-slate-100 min-h-screen pb-20 md:pb-10 select-none transition-colors duration-200">
+
+  <!-- STUDENT ACCESS GATE -->
+  <div id="studentGateOverlay" class="fixed inset-0 bg-slate-100 dark:bg-midnight-950 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl text-center space-y-5 animate-fade-in">
+      <div class="w-16 h-16 rounded-3xl bg-indigo-600/15 text-indigo-500 flex items-center justify-center mx-auto text-2xl">🔒</div>
+      <div>
+        <h2 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">רישום שבתות ישיבה</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          מערכת פנימית לתלמידי הישיבה. הזן קוד כניסה או היכנס דרך קישור הקסם שנשלח בוואטסאפ.
+        </p>
+      </div>
+      <form onsubmit="submitStudentGateCode(event)" class="space-y-3.5">
+        <input type="password" id="studentGateInput" inputmode="numeric" placeholder="קוד כניסה"
+          class="w-full bg-slate-50 dark:bg-midnight-800 border border-slate-300 dark:border-midnight-700 focus:border-indigo-500 rounded-2xl px-4 py-3.5 text-center text-2xl tracking-[0.35em] font-black outline-none" />
+        <p id="studentGateError" class="hidden text-xs font-bold text-rose-500">קוד כניסה שגוי. פנה לגבאי.</p>
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow-lg transition active:scale-95">
+          כניסה למערכת הרישום
+        </button>
+      </form>
+      <div class="pt-2 border-t border-slate-200 dark:border-midnight-800">
+        <button onclick="openAdminFromGate()" class="text-xs font-bold text-slate-400 hover:text-indigo-400 transition">
+          כניסת גבאי / מנהל מערכת
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="bg-white/90 dark:bg-midnight-900/95 backdrop-blur-md border-b border-slate-200 dark:border-midnight-700/80 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-indigo-600/15 flex items-center justify-center border border-indigo-500/30 text-indigo-500 font-black text-lg">📖</div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">רישום שבתות ישיבה</h1>
+            <span id="parashaBadge" class="bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 text-xs font-bold px-2.5 py-0.5 rounded-full">טוען פרשה...</span>
+            <span id="cycleBadge" class="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-bold px-2.5 py-0.5 rounded-full">מחזור: שבוע 1 מתוך 3</span>
+          </div>
+          <div class="flex items-center gap-2 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <span id="statusIndicatorDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="registrationStatusText">מתחבר לענן...</span>
+            <span id="cloudSyncBadge" class="text-[11px] font-bold text-emerald-500 hidden">• מסונכרן</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="toggleTheme()" title="החלף מצב תצוגה" class="w-9 h-9 rounded-xl bg-slate-200/70 dark:bg-midnight-800 border border-slate-300/60 dark:border-midnight-700 flex items-center justify-center text-amber-400">🌓</button>
+        <button onclick="openInstallModal()" class="bg-slate-200/70 dark:bg-midnight-800 border border-slate-300/60 dark:border-midnight-700 text-xs font-semibold px-3 py-2 rounded-xl">התקנה</button>
+        <button onclick="handleGabbaiButtonClick()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl shadow">
+          <span id="gabbaiHeaderBtnText">כניסת גבאי</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+    <!-- Admin Strip -->
+    <div id="adminActiveBanner" class="hidden bg-indigo-950/80 border border-indigo-500/40 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+        <span class="text-xs sm:text-sm font-extrabold text-indigo-100">מצב מנהל מערכת פעיל</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openAdminModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl">לוח בקרה וסיכומים 📊</button>
+        <button onclick="logoutAdmin()" class="bg-midnight-800 text-slate-300 border border-midnight-700 text-xs font-bold px-3 py-2 rounded-xl">יציאה</button>
+      </div>
+    </div>
+
+    <!-- Week 3 Banner -->
+    <div id="week3FreeBanner" class="hidden bg-violet-950/70 border border-violet-500/40 rounded-2xl p-4 flex items-center gap-3">
+      <div class="text-2xl">🏠</div>
+      <div>
+        <h3 class="font-bold text-violet-200 text-sm">שבוע 3 במחזור — שבת חופשית (אין שבת ישיבה, הרישום נעול)</h3>
+      </div>
+    </div>
+
+    <!-- Closed Banner -->
+    <div id="closedBanner" class="hidden bg-rose-950/60 border border-rose-500/40 rounded-2xl p-4 flex items-center gap-3">
+      <div class="text-xl">🔒</div>
+      <div>
+        <h3 id="closedBannerTitle" class="font-bold text-rose-200 text-sm">הרישום לשבת נסגר</h3>
+        <p class="text-xs text-rose-300/80">לשינויים דחופים יש לפנות לגבאי.</p>
+      </div>
+    </div>
+
+    <!-- PINNED "MY CARD" SECTION -->
+    <section id="pinnedMyCardSection" class="hidden space-y-2 animate-fade-in">
+      <div class="flex items-center justify-between px-1">
+        <span class="text-xs font-extrabold text-indigo-500 dark:text-indigo-400">📌 הרישום שלי (מוצמד לנוחותך)</span>
+        <button onclick="unpinMyCard()" class="text-[11px] font-bold text-slate-400 hover:text-rose-400">הסר הצמדה</button>
+      </div>
+      <div id="pinnedMyCardContainer"></div>
+    </section>
+
+    <!-- SEARCH + ADD GUEST BUTTON + SHIUR TABS -->
+    <section class="space-y-3 sticky top-[68px] z-20 bg-slate-100/95 dark:bg-midnight-950/95 backdrop-blur py-2">
+      <div class="flex gap-2">
+        <div class="relative flex-1">
+          <input type="text" id="searchInput" oninput="handleSearch()" placeholder="חיפוש תלמיד או אורח..."
+            class="w-full bg-white dark:bg-midnight-800 border border-slate-300 dark:border-midnight-700 focus:border-indigo-500 rounded-2xl pr-4 pl-9 py-3 text-sm font-medium outline-none" />
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">✕</button>
+        </div>
+        <button id="publicAddGuestBtn" onclick="openAddGuestModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-2xl shadow shrink-0 transition active:scale-95">
+          + הוסף אורח
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="categoryTabs"></div>
+    </section>
+
+    <!-- RECORDS GRID -->
+    <section>
+      <div id="recordsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div id="emptyState" class="hidden bg-white dark:bg-midnight-800 rounded-2xl p-10 text-center border border-slate-200 dark:border-midnight-700">
+        <div class="text-3xl mb-2">🔍</div>
+        <h3 class="font-bold text-base">לא נמצאו תוצאות</h3>
+        <button onclick="resetFilters()" class="mt-3 bg-indigo-600 text-white text-xs font-bold px-4 py-2 rounded-xl">אפס חיפוש</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-midnight-800 text-slate-100 border border-midnight-700 text-sm font-semibold px-4 py-2.5 rounded-2xl shadow-2xl z-50 hidden"></div>
+
+  <!-- ADD GUEST MODAL (FOR STUDENTS & ADMIN) -->
+  <div id="addGuestModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 rounded-3xl max-w-md w-full p-6 shadow-2xl animate-fade-in space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">הוספת אורח לשבת</h3>
+        <button onclick="closeAddGuestModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-midnight-700 flex items-center justify-center">✕</button>
+      </div>
+      <form onsubmit="submitNewGuest(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">שם מלא של האורח *</label>
+          <input type="text" id="guestNameInput" required placeholder="לדוגמה: ישראל ישראלי"
+            class="w-full bg-slate-50 dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-amber-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">מארח / הערה (אופציונלי)</label>
+          <input type="text" id="guestNoteInput" placeholder="לדוגמה: אורח של דניאל אלון / רק סעודת ליל שבת"
+            class="w-full bg-slate-50 dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-amber-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddGuestModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 dark:bg-midnight-700">ביטול</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow">הוסף אורח ✓</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADMIN PIN MODAL -->
+  <div id="pinLoginModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">כניסת גבאי / מנהל מערכת</h3>
+        <button onclick="closePinModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-midnight-700 flex items-center justify-center">✕</button>
+      </div>
+      <form onsubmit="submitAdminPin(event)" class="space-y-4">
+        <input type="password" id="adminPinInput" inputmode="numeric" placeholder="••••"
+          class="w-full bg-slate-50 dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-4 py-3 text-center text-xl tracking-[0.4em] font-black outline-none" />
+        <p id="pinErrorMsg" class="hidden text-xs font-bold text-rose-400 text-center">קוד שגוי, נסה שנית.</p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm">כניסה למערכת הניהול</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT PERSON / GUEST MODAL -->
+  <div id="editPersonModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold" id="editModalTitle">עריכת פרטים</h3>
+        <button onclick="closeEditModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-midnight-700 flex items-center justify-center">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">שם מלא</label>
+          <input type="text" id="editPersonName" class="w-full bg-slate-50 dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">שיעור / קבוצה</label>
+          <select id="editPersonShiur" class="w-full bg-slate-50 dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none">
+            <option value="שיעור א'">שיעור א'</option>
+            <option value="שיעור ב'">שיעור ב'</option>
+            <option value="שיעור ג'">שיעור ג'</option>
+            <option value="שיעור ד'">שיעור ד'</option>
+            <option value="שיעור ה'+">שיעור ה'+</option>
+            <option value="אורחים">אורח</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">הערה</label>
+          <input type="text" id="editPersonNote" class="w-full bg-slate-50 dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button onclick="deletePersonFromModal()" class="text-xs font-bold text-rose-400 border border-rose-500/30 px-3 py-2 rounded-xl">🗑️ מחק</button>
+          <div class="flex gap-2">
+            <button onclick="closeEditModal()" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 dark:bg-midnight-700">ביטול</button>
+            <button onclick="savePersonEdit()" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-indigo-600">שמור</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN CONTROL PANEL MODAL -->
+  <div id="adminModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl my-6 max-h-[92vh] overflow-y-auto space-y-6">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-midnight-700 pb-4">
+        <h2 class="text-xl font-black">לוח בקרה לגבאי ומנהל מערכת</h2>
+        <button onclick="closeAdminModal()" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-midnight-800 font-bold">✕</button>
+      </div>
+
+      <!-- Summary Card -->
+      <div class="rounded-3xl overflow-hidden border border-slate-200 dark:border-midnight-700 bg-white dark:bg-midnight-800">
+        <div class="bg-[#1E3A8A] text-white py-4 px-4 text-center">
+          <div class="text-xs font-bold text-blue-200">סיכום רישום שבת</div>
+          <h3 id="summaryCardParashaTitle" class="text-xl font-black">רישום לשבת</h3>
+        </div>
+        <div class="p-5 space-y-4">
+          <div class="text-center">
+            <div id="statTotalArrivingHero" class="text-5xl font-black text-emerald-500">0</div>
+            <div class="text-sm font-extrabold mt-1">אנשים מגיעים (תלמידים + אורחים)</div>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 divide-y divide-slate-200 dark:divide-midnight-700 text-sm">
+            <div class="flex justify-between px-4 py-2.5"><span>תלמידים מגיעים</span><strong id="statRowStuAttending" class="text-emerald-500">0</strong></div>
+            <div class="flex justify-between px-4 py-2.5"><span>אורחים מגיעים</span><strong id="statRowGuestAttending" class="text-amber-400">0</strong></div>
+            <div class="flex justify-between px-4 py-2.5"><span>לא מגיעים</span><strong id="statRowNotAttending" class="text-rose-500">0</strong></div>
+            <div class="flex justify-between px-4 py-2.5"><span>עדיין לא ענו (?)</span><strong id="statRowPending">0</strong></div>
+          </div>
+          <div id="shiurBreakdownPanel" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- 3-Shabbat Cycle -->
+      <div class="bg-slate-50 dark:bg-midnight-800 rounded-2xl p-4 border border-slate-200 dark:border-midnight-700 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-bold text-sm">🔄 מחזור 3 שבתות</h3>
+          <button onclick="advanceToNextShabbatCycle()" class="bg-indigo-600 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl">התקדם לשבת הבאה ⏭️</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="cycleBtn1" onclick="setCycleWeek(1)">שבוע 1: ישיבה</button>
+          <button id="cycleBtn2" onclick="setCycleWeek(2)">שבוע 2: ישיבה</button>
+          <button id="cycleBtn3" onclick="setCycleWeek(3)">שבוע 3: חופשית</button>
+        </div>
+      </div>
+
+      <!-- Auto-Close & Server Email Recipients -->
+      <div class="bg-slate-50 dark:bg-midnight-800 rounded-2xl p-4 border border-slate-200 dark:border-midnight-700 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-bold text-sm">✉️ סגירה אוטומטית ונמעני מייל (נשלח מהענן ללא תוכנת מייל)</h3>
+          <label class="inline-flex items-center gap-2 text-xs font-bold">
+            <input type="checkbox" id="autoCloseCheckbox" onchange="toggleAutoCloseSchedule()" class="w-4 h-4 accent-indigo-600" />
+            <span>סגירה אוטומטית פעילה</span>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="autoCloseDaySelect" onchange="saveAutoCloseSchedule()" class="bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-xs font-bold">
+            <option value="0">יום ראשון</option><option value="1">יום שני</option><option value="2">יום שלישי</option>
+            <option value="3">יום רביעי</option><option value="4">יום חמישי</option><option value="5">יום שישי</option>
+          </select>
+          <input type="time" id="autoCloseTimeInput" onchange="saveAutoCloseSchedule()" class="bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-xs font-mono font-bold" />
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="newEmailLabelInput" placeholder="כינוי (למשל: מטבח)" class="sm:w-40 bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-xs font-bold" />
+          <input type="email" id="newEmailRecipientInput" placeholder="כתובת מייל" dir="ltr" class="flex-1 bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-sm" />
+          <button onclick="addEmailRecipient()" class="bg-indigo-600 text-white text-xs font-bold px-4 py-2 rounded-xl">+ הוסף</button>
+        </div>
+        <div id="emailRecipientsList" class="space-y-2"></div>
+        <div class="pt-2 border-t border-slate-200 dark:border-midnight-700 flex flex-wrap gap-2">
+          <button onclick="triggerCloudEmailNow()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow">
+            🚀 שלח מייל סיכום עכשיו דרך השרת
+          </button>
+        </div>
+      </div>
+
+      <!-- Master Admin Section -->
+      <div id="masterAdminExclusionSection" class="hidden bg-violet-950/40 rounded-2xl p-4 border-2 border-violet-500/50 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-black text-violet-200 text-sm">סינון שמות מסיכום המייל (מנהל-על)</h3>
+          <span id="excludedCountBadge" class="bg-violet-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">0 מוחרגים</span>
+        </div>
+        <input type="text" id="masterExcludeSearchInput" oninput="renderMasterExcludeList()" placeholder="חפש שם להחרגה..." class="w-full bg-midnight-950 border border-violet-500/40 rounded-xl px-3 py-2 text-sm text-white" />
+        <div id="masterExcludeListBox" class="max-h-44 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-violet-500/30">
+          <div class="flex gap-1.5">
+            <input type="text" id="masterNewPinInput" placeholder="PIN מנהל-על חדש" class="flex-1 bg-midnight-950 border border-violet-500/40 rounded-xl px-3 py-2 text-xs text-white font-mono" />
+            <button onclick="saveMasterPin()" class="bg-violet-600 text-white text-xs font-bold px-3 py-2 rounded-xl">עדכן</button>
+          </div>
+          <div class="flex gap-1.5">
+            <input type="text" id="masterInitGabbaiPinInput" placeholder="PIN גבאי רגיל" class="flex-1 bg-midnight-950 border border-violet-500/40 rounded-xl px-3 py-2 text-xs text-white font-mono" />
+            <button onclick="masterSetGabbaiPin()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-2 rounded-xl">הגדר</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student & Shabbat Settings -->
+      <div class="bg-slate-50 dark:bg-midnight-800 rounded-2xl p-4 border border-slate-200 dark:border-midnight-700 space-y-3">
+        <h3 class="font-bold text-sm">👥 הוספת תלמיד והגדרות שבת</h3>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="newPersonName" placeholder="שם תלמיד חדש..." class="flex-1 bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-sm" />
+          <select id="newPersonShiur" class="bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-sm font-bold">
+            <option value="שיעור א'">שיעור א'</option><option value="שיעור ב'">שיעור ב'</option><option value="שיעור ג'">שיעור ג'</option>
+            <option value="שיעור ד'">שיעור ד'</option><option value="שיעור ה'+">שיעור ה'+</option>
+          </select>
+          <button onclick="addNewPerson()" class="bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-xl">+ הוסף תלמיד</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-midnight-700">
+          <input type="text" id="adminParashaInput" placeholder="שם הפרשה" class="bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-sm font-bold" />
+          <select id="adminLockSelect" class="bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-sm font-bold">
+            <option value="open">פתוח לרישום</option>
+            <option value="closed">הרישום נסגר</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="saveAdminSettings()" class="bg-indigo-600 text-white text-xs font-bold px-4 py-2 rounded-xl">שמור הגדרות</button>
+          <button onclick="executeNewShabbatReset()" class="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-bold px-4 py-2 rounded-xl">איפוס שבת חדשה (מוחק אורחים ומאפס סטטוסים)</button>
+		  <button onclick="openExcelPasteModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow">📥 ייבוא תלמידים מאקסל (הדבקה)</button>
+        </div>
+
+        <!-- Magic Link -->
+        <div class="pt-2 border-t border-slate-200 dark:border-midnight-700 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">🔗 קישור קסם וקוד תלמידים:</span>
+            <label class="text-xs font-bold flex items-center gap-1.5">
+              <input type="checkbox" id="studentGateEnabledCheckbox" onchange="toggleStudentGateEnabled()" class="accent-indigo-600" /> פעיל
+            </label>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="studentGateCodeInput" oninput="updateMagicLinkPreview()" class="w-28 bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-xs font-mono font-bold" />
+            <input type="text" id="magicLinkPreviewInput" readonly dir="ltr" class="flex-1 bg-slate-100 dark:bg-midnight-950 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-xs font-mono" />
+            <button onclick="copyMagicLink()" class="bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-xl">העתק</button>
+          </div>
+        </div>
+
+        <!-- Apps Script Webhook URL -->
+        <div class="pt-2 border-t border-slate-200 dark:border-midnight-700">
+          <label class="block text-xs font-bold mb-1">כתובת שרת המיילים (Google Apps Script Web App URL):</label>
+          <div class="flex gap-2">
+            <input type="url" id="appsScriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" dir="ltr" class="flex-1 bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-xs font-mono" />
+            <button onclick="saveWebhookUrl()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-2 rounded-xl">שמור</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSTALL MODAL -->
+  <div id="installModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-3xl max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-extrabold">התקנה בטלפון או כ-APK</h3>
+        <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-midnight-800">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">אנדרואיד: תפריט 3 נקודות ⋮ ← הוסף למסך הבית.<br>אייפון: כפתור שיתוף ⬆️ ← הוסף למסך הבית.</p>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+  <!-- EXCEL PASTE MODAL (ADMIN) -->
+  <div id="excelPasteModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">📥 הדבקת רשימת תלמידים מאקסל</h3>
+        <button onclick="closeExcelPasteModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-midnight-700 flex items-center justify-center">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-300 leading-relaxed">
+        סמן באקסל את 2 העמודות (<strong>שם מלא</strong> ו-<strong>שיעור</strong>), העתק (<code>Ctrl+C</code>) והדבק כאן למטה.
+        <br>כל מי שכתוב לו <strong>שיעור ה' ומעלה</strong> (ה', ו', ז', קיבוץ וכו') יומר אוטומטית ל-<strong>שיעור ה'+</strong>.
+      </p>
+      <textarea id="excelPasteTextarea" rows="8" placeholder="דניאל אלון	שיעור א'&#10;משה כהן	שיעור ו'&#10;יוסף לוי	ה"
+        class="w-full bg-slate-50 dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-2xl p-3.5 text-sm font-medium outline-none focus:border-emerald-500"></textarea>
+      
+      <label class="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+        <input type="checkbox" id="excelReplaceAllCheckbox" checked class="w-4 h-4 accent-rose-600" />
+        <span>החלף את הרשימה הקיימת בענן (מוחק תלמידים קודמים וטוען את החדשים)</span>
+      </label>
+  
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeExcelPasteModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 dark:bg-midnight-700">ביטול</button>
+        <button type="button" onclick="processExcelPaste()" class="px-5 py-2.5 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow">
+          טען רשימה לענן ✓
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

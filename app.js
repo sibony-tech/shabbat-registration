@@ -6,15 +6,15 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 // =========================================================================
-// 1. הדבק כאן את הגדרות ה-FIREBASE שלך בשלב 2
+// 1. הגדרות ה-FIREBASE שלך
 // =========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyCJsSWIYY6PNeNffhG6-91qhuyOS01cGKU",
   authDomain: "shabbat-registration-97caa.firebaseapp.com",
   projectId: "shabbat-registration-97caa",
   storageBucket: "shabbat-registration-97caa.firebasestorage.app",
-  messagingSenderId: "214610708006",
-  appId: "1:214610708006:web:92c7a4fa4e69254bc548e7"
+  messagingSenderId: "PASTE_SENDER_ID",
+  appId: "PASTE_APP_ID"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -57,6 +57,7 @@ async function init() {
   onSnapshot(doc(db, 'config', 'security'), (snap) => {
     if (snap.exists()) securityCache = { ...securityCache, ...snap.data() };
     checkStudentGate();
+    syncSecurityInputsUI();
   });
 
   onSnapshot(doc(db, 'config', 'settings'), (snap) => {
@@ -68,6 +69,10 @@ async function init() {
     document.getElementById('cloudSyncBadge').classList.remove('hidden');
     checkScheduledAutoClose();
     renderAll();
+    if (!document.getElementById('adminModal').classList.contains('hidden') && isAdminAuthenticated) {
+      renderCycleButtons();
+      renderEmailRecipients();
+    }
   });
 
   onSnapshot(collection(db, 'records'), (snapshot) => {
@@ -81,7 +86,7 @@ async function init() {
 }
 
 // =========================================================================
-// 3. EXCEL ONE-TIME PASTE & SHIUR NORMALIZATION (ה' ומעלה -> שיעור ה'+)
+// 3. EXCEL ONE-TIME PASTE & SHIUR NORMALIZATION
 // =========================================================================
 function normalizeShiurFromExcel(rawShiur) {
   const s = (rawShiur || "").replace(/שיעור/g, "").replace(/['"״׳]/g, "").trim();
@@ -91,8 +96,6 @@ function normalizeShiurFromExcel(rawShiur) {
   if (s === "ג" || s === "3") return "שיעור ג'";
   if (s === "ד" || s === "4") return "שיעור ד'";
   if (s.includes("אורח")) return "אורחים";
-
-  // כל ערך של ה' ומעלה (ה, ו, ז, ח, ט, קיבוץ, 5, 6, 7...) מומר ל"שיעור ה'+"
   if (/^[הוזחטי]/.test(s) || s.includes("+") || s.includes("קיבוץ") || Number(s) >= 5) {
     return "שיעור ה'+";
   }
@@ -118,12 +121,9 @@ window.processExcelPaste = async () => {
   const parsedStudents = [];
 
   lines.forEach((line, idx) => {
-    // אקסל מפריד עמודות ב-Tab (\t), ותומך גם בפסיק או מקף
     const parts = line.includes('\t') ? line.split('\t') : line.split(',');
     const name = (parts[0] || "").trim();
     const rawShiur = (parts[1] || "").trim();
-
-    // דילוג על שורת כותרת אם קיימת
     if (!name || name === "שם" || name === "שם מלא" || name === "תלמיד") return;
 
     const shiur = normalizeShiurFromExcel(rawShiur);
@@ -140,13 +140,9 @@ window.processExcelPaste = async () => {
     return;
   }
 
-  // Firestore Batch תומך עד 500 פעולות באצווה אחת
   const batch = writeBatch(db);
-
   if (replaceAll) {
-    records.forEach(r => {
-      batch.delete(doc(db, 'records', r.id));
-    });
+    records.forEach(r => batch.delete(doc(db, 'records', r.id)));
   }
 
   parsedStudents.forEach((stu, i) => {
@@ -405,14 +401,52 @@ function renderAll() {
 }
 
 // =========================================================================
-// 7. ADMIN, RESET & SERVER EMAIL TRIGGER
+// 7. ADMIN, CYCLE BUTTONS, SECURITY INPUTS & SERVER EMAIL TRIGGER
 // =========================================================================
+function renderCycleButtons() {
+  [1, 2, 3].forEach(w => {
+    const btn = document.getElementById(`cycleBtn${w}`);
+    if (!btn) return;
+    const isActive = Number(settings.cycleWeek || 1) === w;
+    if (isActive) {
+      btn.className = w === 3
+        ? "py-2.5 px-3 rounded-xl text-xs font-extrabold border-2 border-violet-400 bg-violet-600 text-white shadow-md text-center transition"
+        : "py-2.5 px-3 rounded-xl text-xs font-extrabold border-2 border-indigo-400 bg-indigo-600 text-white shadow-md text-center transition";
+    } else {
+      btn.className = "py-2.5 px-3 rounded-xl text-xs font-bold border border-slate-300 dark:border-midnight-700 bg-white dark:bg-midnight-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-midnight-700 text-center transition";
+    }
+  });
+}
+
+function syncSecurityInputsUI() {
+  const masterInput = document.getElementById('masterNewPinInput');
+  const gabbaiInput = document.getElementById('masterInitGabbaiPinInput');
+  const statusBadge = document.getElementById('gabbaiPinStatusBadge');
+  if (masterInput && document.activeElement !== masterInput) {
+    masterInput.value = securityCache.masterPin || '';
+  }
+  const hasGabbai = Boolean(securityCache.adminPin && securityCache.adminPin.trim().length > 0);
+  if (gabbaiInput && document.activeElement !== gabbaiInput) {
+    gabbaiInput.value = hasGabbai ? securityCache.adminPin : '';
+  }
+  if (statusBadge) {
+    if (hasGabbai) {
+      statusBadge.textContent = "ON (פעיל)";
+      statusBadge.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+    } else {
+      statusBadge.textContent = "OFF (ללא גישה)";
+      statusBadge.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300";
+    }
+  }
+}
+
 window.handleGabbaiButtonClick = () => {
   if (isAdminAuthenticated) openAdminModal();
   else {
     document.getElementById('adminPinInput').value = '';
     document.getElementById('pinErrorMsg').classList.add('hidden');
     document.getElementById('pinLoginModal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
   }
 };
 window.openAdminFromGate = window.handleGabbaiButtonClick;
@@ -428,6 +462,7 @@ window.submitAdminPin = (e) => {
     checkStudentGate();
     renderAll();
     openAdminModal();
+    showToast(isMasterAuthenticated ? "התחברת כמנהל-על ✓" : "התחברת כגבאי ✓");
   } else {
     document.getElementById('pinErrorMsg').classList.remove('hidden');
   }
@@ -439,6 +474,7 @@ window.logoutAdmin = () => {
   closeAdminModal();
   checkStudentGate();
   renderAll();
+  showToast("יצאת ממצב ניהול");
 };
 
 function updateAdminStats() {
@@ -470,6 +506,7 @@ function updateAdminStats() {
 
 window.openAdminModal = () => {
   updateAdminStats();
+  renderCycleButtons();
   document.getElementById('adminParashaInput').value = settings.parasha;
   document.getElementById('adminLockSelect').value = settings.isClosed ? 'closed' : 'open';
   document.getElementById('autoCloseCheckbox').checked = !!settings.autoCloseEnabled;
@@ -483,7 +520,10 @@ window.openAdminModal = () => {
 
   const masterBox = document.getElementById('masterAdminExclusionSection');
   masterBox.classList.toggle('hidden', !isMasterAuthenticated);
-  if (isMasterAuthenticated) renderMasterExcludeList();
+  if (isMasterAuthenticated) {
+    renderMasterExcludeList();
+    syncSecurityInputsUI();
+  }
 
   document.getElementById('adminModal').classList.remove('hidden');
 };
@@ -500,18 +540,18 @@ window.executeNewShabbatReset = async () => {
   });
   batch.update(doc(db, 'config', 'settings'), { isClosed: false, excludedFromSummaryIds: [] });
   await batch.commit();
-  showToast("אופס לקראת שבת חדשה!");
+  showToast("אופס לקראת שבת חדשה! ✓");
 };
 
 window.addNewPerson = async () => {
   const name = document.getElementById('newPersonName').value.trim();
   const shiur = document.getElementById('newPersonShiur').value;
-  if (!name) return;
+  if (!name) { showToast("הזן שם תלמיד"); return; }
   await setDoc(doc(db, 'records', 'stu_' + Date.now()), {
     name, type: 'student', shiur, status: 'pending', note: '', order: 500
   });
   document.getElementById('newPersonName').value = '';
-  showToast(`${name} נוסף!`);
+  showToast(`${name} נוסף לרשימה! ✓`);
 };
 
 window.openEditModal = (id) => {
@@ -535,7 +575,7 @@ window.savePersonEdit = async () => {
     name, shiur, type: shiur === 'אורחים' ? 'guest' : 'student', note
   });
   closeEditModal();
-  showToast("עודכן!");
+  showToast("הפרטים עודכנו! ✓");
 };
 
 window.deletePersonFromModal = async () => {
@@ -546,28 +586,38 @@ window.deletePersonFromModal = async () => {
 };
 
 window.setCycleWeek = async (w) => {
+  settings.cycleWeek = w;
+  settings.isClosed = (w === 3);
+  renderCycleButtons();
   await updateDoc(doc(db, 'config', 'settings'), { cycleWeek: w, isClosed: w === 3 });
+  showToast(w === 3 ? "עברת לשבוע 3: שבת חופשית (נעול)" : `עברת לשבוע ${w} במחזור ✓`);
 };
+
 window.advanceToNextShabbatCycle = async () => {
   const next = settings.cycleWeek >= 3 ? 1 : settings.cycleWeek + 1;
   await executeNewShabbatReset();
-  await updateDoc(doc(db, 'config', 'settings'), { cycleWeek: next, isClosed: next === 3 });
+  await setCycleWeek(next);
 };
+
 window.toggleAutoCloseSchedule = async () => {
-  await updateDoc(doc(db, 'config', 'settings'), { autoCloseEnabled: document.getElementById('autoCloseCheckbox').checked });
+  const checked = document.getElementById('autoCloseCheckbox').checked;
+  await updateDoc(doc(db, 'config', 'settings'), { autoCloseEnabled: checked });
+  showToast(checked ? "סגירה אוטומטית הופעלה ✓" : "סגירה אוטומטית כובתה");
 };
+
 window.saveAutoCloseSchedule = async () => {
-  await updateDoc(doc(db, 'config', 'settings'), {
-    autoCloseDay: Number(document.getElementById('autoCloseDaySelect').value),
-    autoCloseTime: document.getElementById('autoCloseTimeInput').value || "11:00"
-  });
+  const day = Number(document.getElementById('autoCloseDaySelect').value);
+  const time = document.getElementById('autoCloseTimeInput').value || "11:00";
+  await updateDoc(doc(db, 'config', 'settings'), { autoCloseDay: day, autoCloseTime: time });
+  showToast(`מועד הסגירה עודכן לשעה ${time} ✓`);
 };
+
 window.saveAdminSettings = async () => {
   await updateDoc(doc(db, 'config', 'settings'), {
     parasha: document.getElementById('adminParashaInput').value.trim(),
     isClosed: document.getElementById('adminLockSelect').value === 'closed'
   });
-  showToast("ההגדרות נשמרו");
+  showToast("הגדרות השבת נשמרו ✓");
 };
 
 function renderEmailRecipients() {
@@ -579,10 +629,10 @@ function renderEmailRecipients() {
         <button onclick="removeEmailRecipient(${idx})" class="text-rose-400 text-xs font-bold">✕ הסר</button>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 text-[11px]">
-        <label><input type="checkbox" ${rec.includeStats ? 'checked' : ''} onchange="toggleRecPref(${idx},'includeStats',this.checked)"> מספרים</label>
-        <label><input type="checkbox" ${rec.includeYesNames ? 'checked' : ''} onchange="toggleRecPref(${idx},'includeYesNames',this.checked)"> מגיעים (✓)</label>
-        <label><input type="checkbox" ${rec.includePendingNames ? 'checked' : ''} onchange="toggleRecPref(${idx},'includePendingNames',this.checked)"> טרם (?)</label>
-        <label><input type="checkbox" ${rec.groupByShiur ? 'checked' : ''} onchange="toggleRecPref(${idx},'groupByShiur',this.checked)"> לפי שיעור</label>
+        <label class="cursor-pointer"><input type="checkbox" ${rec.includeStats ? 'checked' : ''} onchange="toggleRecPref(${idx},'includeStats',this.checked)"> מספרים</label>
+        <label class="cursor-pointer"><input type="checkbox" ${rec.includeYesNames ? 'checked' : ''} onchange="toggleRecPref(${idx},'includeYesNames',this.checked)"> מגיעים (✓)</label>
+        <label class="cursor-pointer"><input type="checkbox" ${rec.includePendingNames ? 'checked' : ''} onchange="toggleRecPref(${idx},'includePendingNames',this.checked)"> טרם (?)</label>
+        <label class="cursor-pointer"><input type="checkbox" ${rec.groupByShiur ? 'checked' : ''} onchange="toggleRecPref(${idx},'groupByShiur',this.checked)"> לפי שיעור</label>
       </div>
     </div>
   `).join('');
@@ -591,40 +641,53 @@ function renderEmailRecipients() {
 window.addEmailRecipient = async () => {
   const email = document.getElementById('newEmailRecipientInput').value.trim();
   const label = document.getElementById('newEmailLabelInput').value.trim();
-  if (!email.includes('@')) return;
+  if (!email.includes('@')) { showToast("הזן כתובת מייל תקינה"); return; }
   const updated = [...(settings.summaryEmails || []), {
     email, label, includeStats: true, includeYesNames: true, includePendingNames: true, groupByShiur: true
   }];
   await updateDoc(doc(db, 'config', 'settings'), { summaryEmails: updated });
   document.getElementById('newEmailRecipientInput').value = '';
   document.getElementById('newEmailLabelInput').value = '';
+  showToast(`הנמען ${email} נוסף ✓`);
 };
 
 window.toggleRecPref = async (idx, key, val) => {
   const updated = [...settings.summaryEmails];
   updated[idx][key] = val;
   await updateDoc(doc(db, 'config', 'settings'), { summaryEmails: updated });
+  showToast("הגדרת הנמען עודכנה ✓");
 };
 
 window.removeEmailRecipient = async (idx) => {
   const updated = settings.summaryEmails.filter((_, i) => i !== idx);
   await updateDoc(doc(db, 'config', 'settings'), { summaryEmails: updated });
+  showToast("המייל הוסר");
 };
 
 window.saveWebhookUrl = async () => {
-  await updateDoc(doc(db, 'config', 'settings'), { webhookUrl: document.getElementById('appsScriptUrlInput').value.trim() });
-  showToast("כתובת שרת המיילים נשמרה!");
+  const url = document.getElementById('appsScriptUrlInput').value.trim();
+  await updateDoc(doc(db, 'config', 'settings'), { webhookUrl: url });
+  showToast("כתובת שרת המיילים נשמרה! ✓");
 };
 
 window.triggerCloudEmailNow = async () => {
   if (!settings.webhookUrl) {
-    showToast("הזן קודם כתובת Google Apps Script Web App למטה");
+    showToast("שגיאה: לא הוגדרה כתובת Google Apps Script Web App למטה");
     return;
   }
-  showToast("שולח בקשת מייל לשרת...");
+  if (!settings.summaryEmails || settings.summaryEmails.length === 0) {
+    showToast("שגיאה: לא הוגדרו כתובות מייל ברשימת הנמענים");
+    return;
+  }
+  showToast("שולח בקשה לשרת המיילים...");
   try {
-    await fetch(settings.webhookUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ trigger: 'manual' }) });
-    showToast("פקודת שליחת המייל נשלחה לענן בהצלחה! ✉️");
+    await fetch(settings.webhookUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ trigger: 'manual' })
+    });
+    showToast("פקודת שליחת המייל נשלחה לענן! בדוק את המייל תוך מספר שניות ✉️");
   } catch (e) {
     showToast("שגיאה בחיבור לשרת המיילים");
   }
@@ -642,36 +705,53 @@ function renderMasterExcludeList() {
     </label>
   `).join('');
 }
+
 window.toggleExcludeId = async (id) => {
   const set = new Set(settings.excludedFromSummaryIds || []);
-  set.has(id) ? set.delete(id) : set.add(id);
+  const added = !set.has(id);
+  added ? set.add(id) : set.delete(id);
   await updateDoc(doc(db, 'config', 'settings'), { excludedFromSummaryIds: Array.from(set) });
   renderMasterExcludeList();
+  showToast(added ? "השם הוחרג מסיכום המייל ✓" : "השם הוחזר לסיכום המייל");
 };
+
 window.saveMasterPin = async () => {
   const pin = document.getElementById('masterNewPinInput').value.trim();
-  if (pin.length < 4) return;
+  if (pin.length < 4) { showToast("הקוד חייב להכיל לפחות 4 תווים"); return; }
   await updateDoc(doc(db, 'config', 'security'), { masterPin: pin });
-  showToast("סיסמת מנהל-על עודכנה בשרת!");
+  showToast(`קוד מנהל-העל עודכן ל-${pin} ✓`);
 };
+
 window.masterSetGabbaiPin = async () => {
   const pin = document.getElementById('masterInitGabbaiPinInput').value.trim();
-  if (pin.length < 4) return;
+  if (pin.length < 4) { showToast("קוד גבאי חייב להכיל לפחות 4 תווים"); return; }
+  if (pin === securityCache.masterPin) { showToast("בחר קוד שונה מקוד מנהל-העל"); return; }
   await updateDoc(doc(db, 'config', 'security'), { adminPin: pin });
-  showToast("סיסמת גבאי עודכנה בשרת!");
+  showToast(`קוד גבאי רגיל הוגדר ל-${pin} (מצב ON) ✓`);
 };
+
+window.masterClearGabbaiPin = async () => {
+  await updateDoc(doc(db, 'config', 'security'), { adminPin: "" });
+  document.getElementById('masterInitGabbaiPinInput').value = "";
+  showToast("גישת גבאי רגיל בוטלה (מצב OFF) ✓");
+};
+
 window.toggleStudentGateEnabled = async () => {
-  await updateDoc(doc(db, 'config', 'settings'), { studentGateEnabled: document.getElementById('studentGateEnabledCheckbox').checked });
+  const enabled = document.getElementById('studentGateEnabledCheckbox').checked;
+  await updateDoc(doc(db, 'config', 'settings'), { studentGateEnabled: enabled });
+  showToast(enabled ? "קוד כניסה לתלמידים הופעל ✓" : "קוד כניסה לתלמידים כובה");
 };
+
 window.updateMagicLinkPreview = () => {
   const code = document.getElementById('studentGateCodeInput').value.trim() || "7744";
   document.getElementById('magicLinkPreviewInput').value = `${window.location.origin}${window.location.pathname}?code=${encodeURIComponent(code)}`;
 };
+
 window.copyMagicLink = async () => {
   const code = document.getElementById('studentGateCodeInput').value.trim();
   if (code) await updateDoc(doc(db, 'config', 'security'), { studentCode: code });
   navigator.clipboard.writeText(document.getElementById('magicLinkPreviewInput').value);
-  showToast("קישור הקסם הועתק!");
+  showToast("קישור הקסם נשמר והועתק! ✓");
 };
 
 function checkScheduledAutoClose() {
@@ -708,11 +788,13 @@ window.toggleTheme = () => document.documentElement.classList.toggle('dark');
 window.openInstallModal = () => document.getElementById('installModal').classList.remove('hidden');
 window.closeInstallModal = () => document.getElementById('installModal').classList.add('hidden');
 
+let toastTimer = null;
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.remove('hidden');
-  setTimeout(() => t.classList.add('hidden'), 2600);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
 }
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

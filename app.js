@@ -72,6 +72,9 @@ async function init() {
     if (!document.getElementById('adminModal').classList.contains('hidden') && isAdminAuthenticated) {
       renderCycleButtons();
       renderEmailRecipients();
+      if (urlInput && document.activeElement !== urlInput) {
+        urlInput.value = settings.webhookUrl || '';
+      }
     }
   });
 
@@ -676,6 +679,7 @@ window.removeEmailRecipient = async (idx) => {
 
 window.saveWebhookUrl = async () => {
   const url = document.getElementById('appsScriptUrlInput').value.trim();
+  settings.webhookUrl = url;
   await updateDoc(doc(db, 'config', 'settings'), { webhookUrl: url });
   showToast("כתובת שרת המיילים נשמרה! ✓");
 };

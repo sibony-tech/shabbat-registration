@@ -418,14 +418,28 @@ function renderCycleButtons() {
   });
 }
 
+window.togglePinVisibility = (inputId, btn) => {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isHidden = input.type === 'password';
+  input.type = isHidden ? 'text' : 'password';
+  btn.textContent = isHidden ? 'hide' : 'show';
+};
+
 function syncSecurityInputsUI() {
   const masterInput = document.getElementById('masterNewPinInput');
   const gabbaiInput = document.getElementById('masterInitGabbaiPinInput');
   const statusBadge = document.getElementById('gabbaiPinStatusBadge');
+
+  if (masterInput && document.activeElement !== masterInput) {
+    masterInput.value = securityCache.masterPin || '';
+  }
+
   const hasGabbai = Boolean(securityCache.adminPin && securityCache.adminPin.trim().length > 0);
   if (gabbaiInput && document.activeElement !== gabbaiInput) {
     gabbaiInput.value = hasGabbai ? securityCache.adminPin : '';
   }
+
   if (statusBadge) {
     if (hasGabbai) {
       statusBadge.textContent = "ON (פעיל)";
@@ -716,6 +730,7 @@ window.saveMasterPin = async () => {
   const pin = document.getElementById('masterNewPinInput').value.trim();
   if (pin.length < 4) { showToast("הקוד חייב להכיל לפחות 4 תווים"); return; }
   await updateDoc(doc(db, 'config', 'security'), { masterPin: pin });
+  document.getElementById('masterNewPinInput').value = '';
   showToast(`קוד מנהל-העל עודכן ל-${pin} ✓`);
 };
 

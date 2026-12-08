@@ -423,7 +423,7 @@ window.togglePinVisibility = (inputId, btn) => {
   if (!input) return;
   const isHidden = input.type === 'password';
   input.type = isHidden ? 'text' : 'password';
-  btn.textContent = isHidden ? 'hide' : 'show';
+  btn.textContent = isHidden ? '🔒' : '👁️';
 };
 
 function syncSecurityInputsUI() {

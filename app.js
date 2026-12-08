@@ -532,7 +532,6 @@ window.openAdminModal = () => {
   const masterBox = document.getElementById('masterAdminExclusionSection');
   masterBox.classList.toggle('hidden', !isMasterAuthenticated);
   if (isMasterAuthenticated) {
-    renderMasterExcludeList();
     syncSecurityInputsUI();
   }
 
@@ -702,28 +701,6 @@ window.triggerCloudEmailNow = async () => {
   } catch (e) {
     showToast("שגיאה בחיבור לשרת המיילים");
   }
-};
-
-function renderMasterExcludeList() {
-  const exSet = new Set(settings.excludedFromSummaryIds || []);
-  document.getElementById('excludedCountBadge').textContent = `${exSet.size} מוחרגים`;
-  const q = document.getElementById('masterExcludeSearchInput').value.trim().toLowerCase();
-  const list = records.filter(r => !q || r.name.toLowerCase().includes(q)).slice(0, 30);
-  document.getElementById('masterExcludeListBox').innerHTML = list.map(r => `
-    <label class="flex items-center gap-2 bg-midnight-900 px-2.5 py-1.5 rounded-lg text-xs text-white cursor-pointer">
-      <input type="checkbox" ${exSet.has(r.id) ? 'checked' : ''} onchange="toggleExcludeId('${r.id}')">
-      <span class="truncate">${escapeHtml(r.name)}</span>
-    </label>
-  `).join('');
-}
-
-window.toggleExcludeId = async (id) => {
-  const set = new Set(settings.excludedFromSummaryIds || []);
-  const added = !set.has(id);
-  added ? set.add(id) : set.delete(id);
-  await updateDoc(doc(db, 'config', 'settings'), { excludedFromSummaryIds: Array.from(set) });
-  renderMasterExcludeList();
-  showToast(added ? "השם הוחרג מסיכום המייל ✓" : "השם הוחזר לסיכום המייל");
 };
 
 window.saveMasterPin = async () => {

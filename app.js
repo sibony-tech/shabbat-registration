@@ -422,9 +422,6 @@ function syncSecurityInputsUI() {
   const masterInput = document.getElementById('masterNewPinInput');
   const gabbaiInput = document.getElementById('masterInitGabbaiPinInput');
   const statusBadge = document.getElementById('gabbaiPinStatusBadge');
-  if (masterInput && document.activeElement !== masterInput) {
-    masterInput.value = securityCache.masterPin || '';
-  }
   const hasGabbai = Boolean(securityCache.adminPin && securityCache.adminPin.trim().length > 0);
   if (gabbaiInput && document.activeElement !== gabbaiInput) {
     gabbaiInput.value = hasGabbai ? securityCache.adminPin : '';

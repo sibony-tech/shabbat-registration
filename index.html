@@ -322,25 +322,35 @@
         <input type="text" id="masterExcludeSearchInput" oninput="renderMasterExcludeList()" placeholder="חפש שם..." class="w-full bg-midnight-950 border border-violet-500/40 rounded-xl px-3 py-2 text-sm text-white" />
         <div id="masterExcludeListBox" class="max-h-44 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
 
-        <!-- Master & Gabbai PIN Management (Shows current PIN + OFF button for Gabbai) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-violet-500/30">
-          <div>
-            <label class="block text-[11px] font-bold text-violet-200 mb-1">קוד למנהל-על:</label>
-            <div class="flex gap-1.5">
-              <input type="text" id="masterNewPinInput" placeholder="קוד למנהל על" class="flex-1 bg-midnight-950 border border-violet-500/40 rounded-xl px-3 py-2 text-xs text-white font-mono font-bold" />
-              <button onclick="saveMasterPin()" class="bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition active:scale-95">עדכן</button>
+      <!-- Master & Gabbai PIN Management (Masked with Show/Hide toggle) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-violet-500/30">
+        <div>
+          <label class="block text-[11px] font-bold text-violet-200 mb-1">קוד למנהל-על:</label>
+          <div class="flex gap-1.5">
+            <div class="relative flex-1">
+              <input type="password" id="masterNewPinInput" placeholder="קוד למנהל על"
+                class="w-full bg-midnight-950 border border-violet-500/40 rounded-xl pr-3 pl-9 py-2 text-xs text-white font-mono font-bold outline-none" />
+              <button type="button" onclick="togglePinVisibility('masterNewPinInput', this)" title="הצג / הסתר קוד"
+                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">👁️</button>
             </div>
+            <button onclick="saveMasterPin()" class="bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition active:scale-95">עדכן</button>
           </div>
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="text-[11px] font-bold text-violet-200">קוד גבאי רגיל:</label>
-              <span id="gabbaiPinStatusBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">OFF (ללא גישה)</span>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-[11px] font-bold text-violet-200">קוד גבאי רגיל:</label>
+            <span id="gabbaiPinStatusBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">OFF (ללא גישה)</span>
+          </div>
+          <div class="flex gap-1.5">
+            <div class="relative flex-1">
+              <input type="password" id="masterInitGabbaiPinInput" placeholder="קוד גבאי רגיל"
+                class="w-full bg-midnight-950 border border-violet-500/40 rounded-xl pr-3 pl-9 py-2 text-xs text-white font-mono font-bold outline-none" />
+              <button type="button" onclick="togglePinVisibility('masterInitGabbaiPinInput', this)" title="הצג / הסתר קוד"
+                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">👁️</button>
             </div>
-            <div class="flex gap-1.5">
-              <input type="text" id="masterInitGabbaiPinInput" placeholder="קוד גבאי רגיל" class="flex-1 bg-midnight-950 border border-violet-500/40 rounded-xl px-3 py-2 text-xs text-white font-mono font-bold" />
-              <button onclick="masterSetGabbaiPin()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition active:scale-95">הגדר</button>
-              <button onclick="masterClearGabbaiPin()" title="כבה גישת גבאי רגיל" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-2 rounded-xl transition active:scale-95">בטל</button>
-            </div>
+            <button onclick="masterSetGabbaiPin()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition active:scale-95">הגדר</button>
+            <button onclick="masterClearGabbaiPin()" title="כבה גישת גבאי רגיל" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-2 rounded-xl transition active:scale-95">בטל</button>
           </div>
         </div>
       </div>

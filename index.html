@@ -401,6 +401,20 @@
             <button onclick="saveWebhookUrl()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition active:scale-95">שמור</button>
           </div>
         </div>
+        
+        <!-- Google Sheets Students Source -->
+        <div class="pt-2 border-t border-slate-200 dark:border-midnight-700 space-y-2">
+          <label class="block text-xs font-bold">📊 קישור Google Sheets לרשימת תלמידים (עמודה A: משפחה, B: פרטי, C: שיעור):</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url" id="studentsSheetUrlInput" dir="ltr"
+              placeholder="https://docs.google.com/spreadsheets/d/..."
+              class="flex-1 bg-white dark:bg-midnight-900 border border-slate-300 dark:border-midnight-700 rounded-xl px-3 py-2 text-xs font-mono" />
+            <div class="flex gap-1.5">
+              <button onclick="saveStudentsSheetUrl()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition active:scale-95">שמור קישור</button>
+              <button onclick="triggerSheetsSyncNow()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow transition active:scale-95">🔄 סנכרן עכשיו</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>

@@ -530,6 +530,7 @@ window.openAdminModal = () => {
   document.getElementById('studentGateEnabledCheckbox').checked = settings.studentGateEnabled !== false;
   document.getElementById('studentGateCodeInput').value = securityCache.studentCode;
   document.getElementById('appsScriptUrlInput').value = settings.webhookUrl || '';
+  document.getElementById('studentsSheetUrlInput').value = settings.studentsSheetUrl || "https://docs.google.com/spreadsheets/d/1G21qjV4PiWiL-Lc-vfE3X9Bdlo7g0zSP8NMqzEGcz1A/edit?pli=1&gid=311879771#gid=311879771";
   updateMagicLinkPreview();
   renderEmailRecipients();
 
@@ -683,6 +684,40 @@ window.saveWebhookUrl = async () => {
   settings.webhookUrl = url;
   await updateDoc(doc(db, 'config', 'settings'), { webhookUrl: url });
   showToast("כתובת שרת המיילים נשמרה! ✓");
+};
+
+window.saveStudentsSheetUrl = async () => {
+  const url = document.getElementById('studentsSheetUrlInput').value.trim();
+  if (!url.includes('docs.google.com/spreadsheets')) {
+    showToast("הזן כתובת Google Sheets תקינה");
+    return;
+  }
+  settings.studentsSheetUrl = url;
+  await updateDoc(doc(db, 'config', 'settings'), { studentsSheetUrl: url });
+  showToast("קישור ה-Google Sheets נשמר בענן ✓");
+};
+
+window.triggerSheetsSyncNow = async () => {
+  if (!settings.webhookUrl) {
+    showToast("שגיאה: יש להגדיר קודם כתובת שרת Apps Script");
+    return;
+  }
+  const currentInputUrl = document.getElementById('studentsSheetUrlInput').value.trim();
+  if (currentInputUrl && currentInputUrl !== settings.studentsSheetUrl) {
+    await saveStudentsSheetUrl();
+  }
+  showToast("מסנכרן רשימת תלמידים מגוגל שיטס...");
+  try {
+    await fetch(settings.webhookUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ trigger: 'syncSheets' })
+    });
+    showToast("הסנכרון הושלם! הרשימה תתעדכן תוך שניות ✓");
+  } catch (e) {
+    showToast("שגיאה בחיבור לשרת הסנכרון");
+  }
 };
 
 window.triggerCloudEmailNow = async () => {

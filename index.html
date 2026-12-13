@@ -85,7 +85,6 @@
 
       <div class="flex items-center gap-2">
         <button onclick="toggleTheme()" title="החלף מצב תצוגה" class="w-9 h-9 rounded-xl bg-slate-200/70 dark:bg-midnight-800 border border-slate-300/60 dark:border-midnight-700 flex items-center justify-center text-amber-400">🌓</button>
-        <button onclick="openInstallModal()" class="bg-slate-200/70 dark:bg-midnight-800 border border-slate-300/60 dark:border-midnight-700 text-xs font-semibold px-3 py-2 rounded-xl">התקנה</button>
         <button onclick="handleGabbaiButtonClick()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl shadow">
           <span id="gabbaiHeaderBtnText">כניסת גבאי</span>
         </button>
@@ -403,17 +402,6 @@
           </div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- INSTALL MODAL (CLOSES ON BACKDROP CLICK) -->
-  <div id="installModal" onclick="if(event.target===this) closeInstallModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-3xl max-w-md w-full p-6 space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-extrabold">התקנה בטלפון או כ-APK</h3>
-        <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-midnight-800">✕</button>
-      </div>
-      <p class="text-xs text-slate-400">אנדרואיד: תפריט 3 נקודות ⋮ ← הוסף למסך הבית.<br>אייפון: כפתור שיתוף ⬆️ ← הוסף למסך הבית.</p>
     </div>
   </div>
 

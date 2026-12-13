@@ -778,8 +778,6 @@ window.handleSearch = () => {
 window.clearSearch = () => { document.getElementById('searchInput').value = ''; handleSearch(); };
 window.resetFilters = () => { clearSearch(); selectedCategory = 'all'; renderAll(); };
 window.toggleTheme = () => document.documentElement.classList.toggle('dark');
-window.openInstallModal = () => document.getElementById('installModal').classList.remove('hidden');
-window.closeInstallModal = () => document.getElementById('installModal').classList.add('hidden');
 
 let toastTimer = null;
 function showToast(msg) {

@@ -35,6 +35,7 @@ let settings = {
   summaryEmails: [],
   excludedFromSummaryIds: [],
   studentGateEnabled: true,
+  studentsSheetUrl: "https://docs.google.com/spreadsheets/d/1G21qjV4PiWiL-Lc-vfE3X9Bdlo7g0zSP8NMqzEGcz1A/edit?pli=1&gid=311879771#gid=311879771",
   webhookUrl: ""
 };
 

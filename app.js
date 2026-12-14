@@ -70,6 +70,7 @@ async function init() {
     document.getElementById('cloudSyncBadge').classList.remove('hidden');
     checkScheduledAutoClose();
     renderAll();
+    const urlInput = document.getElementById('appsScriptUrlInput');
     if (!document.getElementById('adminModal').classList.contains('hidden') && isAdminAuthenticated) {
       renderCycleButtons();
       renderEmailRecipients();

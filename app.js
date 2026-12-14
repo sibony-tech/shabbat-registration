@@ -225,9 +225,6 @@ window.setPersonStatus = async (id, newStatus) => {
     showToast("הרישום נעול כעת.");
     return;
   }
-  if (!localStorage.getItem(PINNED_USER_KEY) && !isAdminAuthenticated) {
-    localStorage.setItem(PINNED_USER_KEY, id);
-  }
   await updateDoc(doc(db, 'records', id), {
     status: newStatus,
     updatedAt: Date.now()

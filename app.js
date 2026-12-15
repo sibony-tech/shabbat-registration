@@ -70,12 +70,16 @@ async function init() {
     document.getElementById('cloudSyncBadge').classList.remove('hidden');
     checkScheduledAutoClose();
     renderAll();
-    const urlInput = document.getElementById('appsScriptUrlInput');
     if (!document.getElementById('adminModal').classList.contains('hidden') && isAdminAuthenticated) {
       renderCycleButtons();
       renderEmailRecipients();
+      const urlInput = document.getElementById('appsScriptUrlInput');
       if (urlInput && document.activeElement !== urlInput) {
         urlInput.value = settings.webhookUrl || '';
+      }
+      const sheetInput = document.getElementById('studentsSheetUrlInput');
+      if (sheetInput && document.activeElement !== sheetInput) {
+        sheetInput.value = settings.studentsSheetUrl || "https://docs.google.com/spreadsheets/d/1G21qjV4PiWiL-Lc-vfE3X9Bdlo7g0zSP8NMqzEGcz1A/edit?pli=1&gid=311879771#gid=311879771";
       }
     }
   });
@@ -156,7 +160,7 @@ window.processExcelPaste = async () => {
       name: stu.name,
       type: stu.type,
       shiur: stu.shiur,
-      status: 'pending',
+      status: 'none',
       note: '',
       order: stu.order
     });
@@ -495,7 +499,7 @@ function updateAdminStats() {
   const stuYes = records.filter(r => r.type === 'student' && r.status === 'yes' && !excluded.has(r.id)).length;
   const guestYes = records.filter(r => r.type === 'guest' && r.status === 'yes' && !excluded.has(r.id)).length;
   const stuNo = records.filter(r => r.type === 'student' && r.status === 'no').length;
-  const stuPend = records.filter(r => r.type === 'student' && r.status === 'pending').length;
+  const stuPend = records.filter(r => r.type === 'student' && (r.status === 'pending' || r.status === 'none' || !r.status)).length;
 
   document.getElementById('summaryCardParashaTitle').textContent = `רישום לשבת ${settings.parasha}`;
   document.getElementById('statTotalArrivingHero').textContent = stuYes + guestYes;
@@ -509,7 +513,7 @@ function updateAdminStats() {
     const list = records.filter(r => r.shiur === g);
     const y = list.filter(r => r.status === 'yes' && !excluded.has(r.id)).length;
     const n = list.filter(r => r.status === 'no').length;
-    const p = list.filter(r => r.status === 'pending').length;
+    const p = list.filter(r => r.status === 'pending' || r.status === 'none' || !r.status).length;
     return `<div class="bg-white dark:bg-midnight-900 rounded-xl p-2 border border-slate-200 dark:border-midnight-700 text-xs">
       <div class="font-bold mb-1">${g}</div>
       <div class="flex justify-between font-bold"><span class="text-emerald-400">✓ ${y}</span><span class="text-rose-400">✕ ${n}</span><span class="text-amber-400">? ${p}</span></div>
@@ -548,7 +552,7 @@ window.executeNewShabbatReset = async () => {
     if (r.type === 'guest') {
       batch.delete(doc(db, 'records', r.id));
     } else {
-      batch.update(doc(db, 'records', r.id), { status: 'pending', note: '' });
+      batch.update(doc(db, 'records', r.id), { status: 'none', note: '' });
     }
   });
   batch.update(doc(db, 'config', 'settings'), { isClosed: false, excludedFromSummaryIds: [] });
@@ -561,7 +565,7 @@ window.addNewPerson = async () => {
   const shiur = document.getElementById('newPersonShiur').value;
   if (!name) { showToast("הזן שם תלמיד"); return; }
   await setDoc(doc(db, 'records', 'stu_' + Date.now()), {
-    name, type: 'student', shiur, status: 'pending', note: '', order: 500
+    name, type: 'student', shiur, status: 'none', note: '', order: 500
   });
   document.getElementById('newPersonName').value = '';
   showToast(`${name} נוסף לרשימה! ✓`);
@@ -742,24 +746,34 @@ window.triggerCloudEmailNow = async () => {
 };
 
 window.saveMasterPin = async () => {
-  const pin = document.getElementById('masterNewPinInput').value.trim();
+  const input = document.getElementById('masterNewPinInput');
+  const pin = input.value.trim();
   if (pin.length < 4) { showToast("הקוד חייב להכיל לפחות 4 תווים"); return; }
   await updateDoc(doc(db, 'config', 'security'), { masterPin: pin });
-  document.getElementById('masterNewPinInput').value = '';
+  securityCache.masterPin = pin;
+  input.value = pin;
+  const urlInput = document.getElementById('appsScriptUrlInput');
+  if (urlInput) urlInput.value = settings.webhookUrl || '';
   showToast(`קוד מנהל-העל עודכן ל-${pin} ✓`);
 };
 
 window.masterSetGabbaiPin = async () => {
-  const pin = document.getElementById('masterInitGabbaiPinInput').value.trim();
+  const input = document.getElementById('masterInitGabbaiPinInput');
+  const pin = input.value.trim();
   if (pin.length < 4) { showToast("קוד גבאי חייב להכיל לפחות 4 תווים"); return; }
   if (pin === securityCache.masterPin) { showToast("בחר קוד שונה מקוד מנהל-העל"); return; }
   await updateDoc(doc(db, 'config', 'security'), { adminPin: pin });
+  securityCache.adminPin = pin;
+  input.value = pin;
+  syncSecurityInputsUI();
   showToast(`קוד גבאי רגיל הוגדר ל-${pin} (מצב ON) ✓`);
 };
 
 window.masterClearGabbaiPin = async () => {
   await updateDoc(doc(db, 'config', 'security'), { adminPin: "" });
+  securityCache.adminPin = "";
   document.getElementById('masterInitGabbaiPinInput').value = "";
+  syncSecurityInputsUI();
   showToast("גישת גבאי רגיל בוטלה (מצב OFF) ✓");
 };
 

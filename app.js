@@ -507,6 +507,8 @@ function updateAdminStats() {
   document.getElementById('statRowGuestAttending').textContent = guestYes;
   document.getElementById('statRowNotAttending').textContent = stuNo;
   document.getElementById('statRowPending').textContent = stuPend;
+  const explicitPendEl = document.getElementById('statRowExplicitPending');
+  if (explicitPendEl) explicitPendEl.textContent = stuExplicitPend;
 
   const groups = ["שיעור א'", "שיעור ב'", "שיעור ג'", "שיעור ד'", "שיעור ה'+", "אורחים"];
   document.getElementById('shiurBreakdownPanel').innerHTML = groups.map(g => {

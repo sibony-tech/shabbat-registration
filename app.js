@@ -500,6 +500,7 @@ function updateAdminStats() {
   const guestYes = records.filter(r => r.type === 'guest' && r.status === 'yes' && !excluded.has(r.id)).length;
   const stuNo = records.filter(r => r.type === 'student' && r.status === 'no').length;
   const stuPend = records.filter(r => r.type === 'student' && (r.status === 'pending' || r.status === 'none' || !r.status)).length;
+  const stuExplicitPend = records.filter(r => r.type === 'student' && r.status === 'pending').length;
 
   document.getElementById('summaryCardParashaTitle').textContent = `רישום לשבת ${settings.parasha}`;
   document.getElementById('statTotalArrivingHero').textContent = stuYes + guestYes;

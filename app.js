@@ -508,6 +508,7 @@ function updateAdminStats() {
   document.getElementById('statRowGuestAttending').textContent = guestYes;
   document.getElementById('statRowNotAttending').textContent = stuNo;
   document.getElementById('statRowPending').textContent = stuPend;
+
   const explicitPendEl = document.getElementById('statRowExplicitPending');
   if (explicitPendEl) explicitPendEl.textContent = stuExplicitPend;
 

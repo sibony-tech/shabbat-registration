@@ -429,12 +429,15 @@ function renderAll() {
     { id: 'אורחים', label: `אורחים (${guestsCount})` },
     { id: 'שבו"שים', label: `שבו"שים (${shvushimCount})` }
   ];
-  document.getElementById('categoryTabs').innerHTML = cats.map(c => `
-    <button onclick="selectCategory('${c.id.replace("'", "\\'")}')"
-      class="shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition ${
-        selectedCategory === c.id ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700'
-      }">${c.label}</button>
-  `).join('');
+  document.getElementById('categoryTabs').innerHTML = cats.map(c => {
+    const safeId = c.id.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    return `
+      <button onclick="selectCategory('${safeId}')"
+        class="shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition ${
+          selectedCategory === c.id ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700'
+        }">${c.label}</button>
+    `;
+  }).join('');
 
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   const container = document.getElementById('recordsContainer');

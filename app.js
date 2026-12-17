@@ -32,7 +32,32 @@ let settings = {
   autoCloseEnabled: true,
   autoCloseDay: 2,
   autoCloseTime: "11:30",
-  summaryEmails: [],
+  summaryEmails: [
+    {
+      email: "sibony@kiryatmoshe.co.il",
+      label: "מנהל",
+      groupByShiur: true,
+      includePendingNames: true,
+      includeStats: true,
+      includeYesNames: true
+    },
+    {
+      email: "yizhak1111@gmail.com",
+      label: "אחראי תורנים",
+      groupByShiur: true,
+      includePendingNames: true,
+      includeStats: true,
+      includeYesNames: true
+    },
+    {
+      email: "mitbach1948@gmail.com",
+      label: "מטבח",
+      groupByShiur: true,
+      includePendingNames: true,
+      includeStats: true,
+      includeYesNames: true
+    }
+  ],
   excludedFromSummaryIds: [],
   studentGateEnabled: true,
   studentsSheetUrl: "https://docs.google.com/spreadsheets/d/1G21qjV4PiWiL-Lc-vfE3X9Bdlo7g0zSP8NMqzEGcz1A/edit?pli=1&gid=311879771#gid=311879771",

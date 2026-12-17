@@ -36,9 +36,9 @@ let settings = {
   excludedFromSummaryIds: [],
   studentGateEnabled: true,
   studentsSheetUrl: "https://docs.google.com/spreadsheets/d/1G21qjV4PiWiL-Lc-vfE3X9Bdlo7g0zSP8NMqzEGcz1A/edit?pli=1&gid=311879771#gid=311879771",
-  webhookUrl: ""
+  webhookUrl: "",
   guestsCount: 0,
-  shvushimCount: 0,
+  shvushimCount: 0
 };
 
 let securityCache = { studentCode: "7744", adminPin: "", masterPin: "31200" };

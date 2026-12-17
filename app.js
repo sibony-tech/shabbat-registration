@@ -600,7 +600,6 @@ function updateAdminStats() {
   document.getElementById('summaryCardParashaTitle').textContent = `רישום לשבת ${settings.parasha}`;
   document.getElementById('statTotalArrivingHero').textContent = totalArriving;
   document.getElementById('statRowStuAttending').textContent = totalArriving;
-  document.getElementById('statRowGuestAttending').textContent = guestsCount + shvushimCount;
   document.getElementById('statRowNotAttending').textContent = stuNo;
   document.getElementById('statRowPending').textContent = stuPend;
 

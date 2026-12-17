@@ -37,6 +37,8 @@ let settings = {
   studentGateEnabled: true,
   studentsSheetUrl: "https://docs.google.com/spreadsheets/d/1G21qjV4PiWiL-Lc-vfE3X9Bdlo7g0zSP8NMqzEGcz1A/edit?pli=1&gid=311879771#gid=311879771",
   webhookUrl: ""
+  guestsCount: 0,
+  shvushimCount: 0,
 };
 
 let securityCache = { studentCode: "7744", adminPin: "", masterPin: "31200" };
@@ -239,6 +241,19 @@ window.setPersonStatus = async (id, newStatus) => {
   showToast(`${person ? person.name : ''}: עודכן ל-${labels[newStatus]}`);
 };
 
+window.adjustCounter = async (field, delta) => {
+  if (isLocked() && !isAdminAuthenticated) {
+    showToast("הרישום נעול כעת.");
+    return;
+  }
+  const current = Number(settings[field] || 0);
+  const next = Math.max(0, current + delta);
+  if (next === current) return;
+  settings[field] = next;
+  renderAll();
+  await updateDoc(doc(db, 'config', 'settings'), { [field]: next });
+};
+
 window.openAddGuestModal = () => {
   if (isLocked() && !isAdminAuthenticated) {
     showToast("הרישום נעול, לא ניתן להוסיף אורחים.");
@@ -328,6 +343,28 @@ function buildCardHtml(person, isPinnedSection = false) {
   `;
 }
 
+function buildCounterCardHtml(title, field, count, colorClass) {
+  const locked = isLocked() && !isAdminAuthenticated;
+  return `
+    <div class="rounded-2xl border border-slate-200 dark:border-midnight-700 bg-white dark:bg-midnight-800 p-4 shadow-sm flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${colorClass}">${title}</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="adjustCounter('${field}', -1)" ${locked || count <= 0 ? 'disabled' : ''}
+          class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-midnight-700 hover:bg-rose-500/20 text-lg font-extrabold disabled:opacity-30 transition">
+          −
+        </button>
+        <span class="text-2xl font-extrabold min-w-[2.2rem] text-center">${count}</span>
+        <button onclick="adjustCounter('${field}', 1)" ${locked ? 'disabled' : ''}
+          class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-midnight-700 hover:bg-emerald-500/20 text-lg font-extrabold disabled:opacity-30 transition">
+          +
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 function renderAll() {
   document.getElementById('parashaBadge').textContent = settings.parasha;
   const cycleBadge = document.getElementById('cycleBadge');
@@ -363,12 +400,24 @@ function renderAll() {
   const pinnedId = localStorage.getItem(PINNED_USER_KEY);
   const pinnedPerson = records.find(r => r.id === pinnedId);
   const pinnedSection = document.getElementById('pinnedMyCardSection');
-  if (pinnedPerson) {
+  if (pinnedId === 'shvushimCount') {
+    pinnedSection.classList.remove('hidden');
+    document.getElementById('pinnedMyCardContainer').innerHTML = buildCounterCardHtml(
+      'שבו"שים',
+      'shvushimCount',
+      Number(settings.shvushimCount || 0),
+      'bg-violet-500/20 text-violet-400 border border-violet-500/30',
+      true
+    );
+  } else if (pinnedPerson) {
     pinnedSection.classList.remove('hidden');
     document.getElementById('pinnedMyCardContainer').innerHTML = buildCardHtml(pinnedPerson, true);
   } else {
     pinnedSection.classList.add('hidden');
   }
+
+  const guestsCount = Number(settings.guestsCount || 0);
+  const shvushimCount = Number(settings.shvushimCount || 0);
 
   const cats = [
     { id: 'all', label: 'הכל' },
@@ -377,7 +426,8 @@ function renderAll() {
     { id: "שיעור ג'", label: "שיעור ג'" },
     { id: "שיעור ד'", label: "שיעור ד'" },
     { id: "שיעור ה'+", label: "שיעור ה'+" },
-    { id: 'אורחים', label: `אורחים (${records.filter(r => r.type === 'guest').length})` }
+    { id: 'אורחים', label: `אורחים (${guestsCount})` },
+    { id: 'שבו"שים', label: `שבו"שים (${shvushimCount})` }
   ];
   document.getElementById('categoryTabs').innerHTML = cats.map(c => `
     <button onclick="selectCategory('${c.id.replace("'", "\\'")}')"
@@ -387,20 +437,34 @@ function renderAll() {
   `).join('');
 
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
-  const filtered = records.filter(r => {
-    if (selectedCategory !== 'all' && r.shiur !== selectedCategory) return false;
-    if (q && !r.name.toLowerCase().includes(q) && !(r.note && r.note.toLowerCase().includes(q))) return false;
-    return true;
-  });
-
   const container = document.getElementById('recordsContainer');
   const empty = document.getElementById('emptyState');
-  if (filtered.length === 0) {
-    container.innerHTML = '';
-    empty.classList.remove('hidden');
-  } else {
+
+  if (selectedCategory === 'אורחים') {
     empty.classList.add('hidden');
-    container.innerHTML = filtered.map(p => buildCardHtml(p)).join('');
+    container.innerHTML = buildCounterCardHtml('אורחים', 'guestsCount', guestsCount, 'bg-amber-500/20 text-amber-400 border border-amber-500/30');
+  } else if (selectedCategory === 'שבו"שים') {
+    empty.classList.add('hidden');
+    container.innerHTML = buildCounterCardHtml('שבו"שים', 'shvushimCount', shvushimCount, 'bg-violet-500/20 text-violet-400 border border-violet-500/30');
+  } else {
+    const filtered = records.filter(r => {
+      if (selectedCategory !== 'all' && r.shiur !== selectedCategory) return false;
+      if (q && !r.name.toLowerCase().includes(q) && !(r.note && r.note.toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+    const extraCounters = (selectedCategory === 'all' && !q)
+      ? buildCounterCardHtml('אורחים', 'guestsCount', guestsCount, 'bg-amber-500/20 text-amber-400 border border-amber-500/30') +
+        buildCounterCardHtml('שבו"שים', 'shvushimCount', shvushimCount, 'bg-violet-500/20 text-violet-400 border border-violet-500/30')
+      : '';
+
+    if (filtered.length === 0 && !extraCounters) {
+      container.innerHTML = '';
+      empty.classList.remove('hidden');
+    } else {
+      empty.classList.add('hidden');
+      container.innerHTML = filtered.map(p => buildCardHtml(p)).join('') + extraCounters;
+    }
   }
 
   if (isAdminAuthenticated) updateAdminStats();
@@ -496,24 +560,39 @@ window.logoutAdmin = () => {
 
 function updateAdminStats() {
   const excluded = new Set(settings.excludedFromSummaryIds || []);
-  const stuYes = records.filter(r => r.type === 'student' && r.status === 'yes' && !excluded.has(r.id)).length;
-  const guestYes = records.filter(r => r.type === 'guest' && r.status === 'yes' && !excluded.has(r.id)).length;
+  const guestsCount = Number(settings.guestsCount || 0);
+  const shvushimCount = Number(settings.shvushimCount || 0);
+
+  const stuYesBase = records.filter(r => r.type === 'student' && r.status === 'yes' && !excluded.has(r.id)).length;
+  const totalArriving = stuYesBase + guestsCount + shvushimCount;
   const stuNo = records.filter(r => r.type === 'student' && r.status === 'no').length;
   const stuPend = records.filter(r => r.type === 'student' && (r.status === 'pending' || r.status === 'none' || !r.status)).length;
   const stuExplicitPend = records.filter(r => r.type === 'student' && r.status === 'pending').length;
 
   document.getElementById('summaryCardParashaTitle').textContent = `רישום לשבת ${settings.parasha}`;
-  document.getElementById('statTotalArrivingHero').textContent = stuYes + guestYes;
-  document.getElementById('statRowStuAttending').textContent = stuYes;
-  document.getElementById('statRowGuestAttending').textContent = guestYes;
+  document.getElementById('statTotalArrivingHero').textContent = totalArriving;
+  document.getElementById('statRowStuAttending').textContent = totalArriving;
+  document.getElementById('statRowGuestAttending').textContent = guestsCount + shvushimCount;
   document.getElementById('statRowNotAttending').textContent = stuNo;
   document.getElementById('statRowPending').textContent = stuPend;
 
   const explicitPendEl = document.getElementById('statRowExplicitPending');
   if (explicitPendEl) explicitPendEl.textContent = stuExplicitPend;
 
-  const groups = ["שיעור א'", "שיעור ב'", "שיעור ג'", "שיעור ד'", "שיעור ה'+", "אורחים"];
+  const groups = ["שיעור א'", "שיעור ב'", "שיעור ג'", "שיעור ד'", "שיעור ה'+", "אורחים", 'שבו"שים'];
   document.getElementById('shiurBreakdownPanel').innerHTML = groups.map(g => {
+    if (g === "אורחים") {
+      return `<div class="bg-white dark:bg-midnight-900 rounded-xl p-2 border border-slate-200 dark:border-midnight-700 text-xs">
+        <div class="font-bold mb-1">${g}</div>
+        <div class="flex justify-between font-bold"><span class="text-emerald-400">✓ ${guestsCount}</span></div>
+      </div>`;
+    }
+    if (g === 'שבו"שים') {
+      return `<div class="bg-white dark:bg-midnight-900 rounded-xl p-2 border border-slate-200 dark:border-midnight-700 text-xs">
+        <div class="font-bold mb-1">${g}</div>
+        <div class="flex justify-between font-bold"><span class="text-emerald-400">✓ ${shvushimCount}</span></div>
+      </div>`;
+    }
     const list = records.filter(r => r.shiur === g);
     const y = list.filter(r => r.status === 'yes' && !excluded.has(r.id)).length;
     const n = list.filter(r => r.status === 'no').length;
@@ -553,13 +632,14 @@ window.closeAdminModal = () => document.getElementById('adminModal').classList.a
 window.executeNewShabbatReset = async () => {
   const batch = writeBatch(db);
   records.forEach(r => {
-    if (r.type === 'guest') {
-      batch.delete(doc(db, 'records', r.id));
-    } else {
-      batch.update(doc(db, 'records', r.id), { status: 'none', note: '' });
-    }
+    batch.update(doc(db, 'records', r.id), { status: 'none', note: '' });
   });
-  batch.update(doc(db, 'config', 'settings'), { isClosed: false, excludedFromSummaryIds: [] });
+  batch.update(doc(db, 'config', 'settings'), {
+    isClosed: false,
+    excludedFromSummaryIds: [],
+    guestsCount: 0,
+    shvushimCount: 0
+  });
   await batch.commit();
   showToast("אופס לקראת שבת חדשה! ✓");
 };

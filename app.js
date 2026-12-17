@@ -594,14 +594,15 @@ function updateAdminStats() {
   const stuYesBase = records.filter(r => r.type === 'student' && r.status === 'yes' && !excluded.has(r.id)).length;
   const totalArriving = stuYesBase + guestsCount + shvushimCount;
   const stuNo = records.filter(r => r.type === 'student' && r.status === 'no').length;
-  const stuPend = records.filter(r => r.type === 'student' && (r.status === 'pending' || r.status === 'none' || !r.status)).length;
   const stuExplicitPend = records.filter(r => r.type === 'student' && r.status === 'pending').length;
+  const stuNotAnswered = records.filter(r => r.type === 'student' && (r.status === 'none' || !r.status)).length;
 
   document.getElementById('summaryCardParashaTitle').textContent = `רישום לשבת ${settings.parasha}`;
   document.getElementById('statTotalArrivingHero').textContent = totalArriving;
   document.getElementById('statRowStuAttending').textContent = totalArriving;
   document.getElementById('statRowNotAttending').textContent = stuNo;
-  document.getElementById('statRowPending').textContent = stuPend;
+  document.getElementById('statRowExplicitPending').textContent = stuExplicitPend;
+  document.getElementById('statRowPending').textContent = stuNotAnswered;
 
   const explicitPendEl = document.getElementById('statRowExplicitPending');
   if (explicitPendEl) explicitPendEl.textContent = stuExplicitPend;

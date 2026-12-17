@@ -31,12 +31,12 @@ let settings = {
   isClosed: false,
   autoCloseEnabled: true,
   autoCloseDay: 2,
-  autoCloseTime: "11:00",
+  autoCloseTime: "11:30",
   summaryEmails: [],
   excludedFromSummaryIds: [],
   studentGateEnabled: true,
   studentsSheetUrl: "https://docs.google.com/spreadsheets/d/1G21qjV4PiWiL-Lc-vfE3X9Bdlo7g0zSP8NMqzEGcz1A/edit?pli=1&gid=311879771#gid=311879771",
-  webhookUrl: "",
+  webhookUrl: "https://script.google.com/macros/s/AKfycbw-84kbSPnVxW95ONBJ1u29ntX0_NEuDYNe7jQJBoHdkUv3k6mqzMGwQAcq24Ri51uk6Q/exec",
   guestsCount: 0,
   shvushimCount: 0
 };

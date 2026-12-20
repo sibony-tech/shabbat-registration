@@ -46,16 +46,16 @@ let settings = {
       label: "אחראי תורנים",
       groupByShiur: true,
       includePendingNames: true,
-      includeStats: true,
+      includeStats: false,
       includeYesNames: true
     },
     {
       email: "mitbach1948@gmail.com",
       label: "מטבח",
-      groupByShiur: true,
-      includePendingNames: true,
+      groupByShiur: false,
+      includePendingNames: false,
       includeStats: true,
-      includeYesNames: true
+      includeYesNames: false
     }
   ],
   excludedFromSummaryIds: [],
